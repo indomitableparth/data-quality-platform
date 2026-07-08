@@ -47,8 +47,7 @@ BANKING_TABLES: dict[str, str] = {
             balance REAL DEFAULT 0.0,
             status TEXT DEFAULT 'active',
             opened_at TEXT NOT NULL,
-            closed_at TEXT,
-            FOREIGN KEY (customer_id) REFERENCES customers(id)
+            closed_at TEXT
         )
     """,
     "transactions": """
@@ -59,8 +58,7 @@ BANKING_TABLES: dict[str, str] = {
             txn_type TEXT NOT NULL,
             amount REAL NOT NULL,
             txn_date TEXT NOT NULL,
-            description TEXT,
-            FOREIGN KEY (account_id) REFERENCES accounts(id)
+            description TEXT
         )
     """,
     "loans": """
@@ -72,8 +70,7 @@ BANKING_TABLES: dict[str, str] = {
             emi REAL NOT NULL,
             interest_rate REAL NOT NULL,
             disbursed_at TEXT NOT NULL,
-            status TEXT DEFAULT 'active',
-            FOREIGN KEY (account_id) REFERENCES accounts(id)
+            status TEXT DEFAULT 'active'
         )
     """,
 }
