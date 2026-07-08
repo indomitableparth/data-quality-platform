@@ -1,4 +1,4 @@
-# AI-Driven Data Quality & Anomaly Detection Platform
+# DataGuard - AI-Driven Data Quality & Anomaly Detection Platform
 
 A production-grade data quality profiling and anomaly detection system with LLM-powered root cause analysis, built in Python.
 
