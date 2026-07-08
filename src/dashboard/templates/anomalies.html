@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}DataGuard | Anomalies{% endblock %}
+{% block page_title %}Anomalies{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Total Anomalies</p>
+    <h3 class="text-display-lg font-display-lg mt-2">{{ total }}</h3>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Critical</p>
+    <h3 class="text-display-lg font-display-lg text-error mt-2 flex items-center gap-2">
+      {{ severity_counts.get("critical", 0) }}
+      {% if severity_counts.get("critical", 0) > 0 %}
+      <span class="text-label-md bg-red-100 text-red-700 px-2 py-0.5 rounded-full">Action Required</span>
+      {% endif %}
+    </h3>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Medium</p>
+    <h3 class="text-display-lg font-display-lg text-orange-500 mt-2">{{ severity_counts.get("medium", 0) }}</h3>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Info</p>
+    <h3 class="text-display-lg font-display-lg mt-2">{{ severity_counts.get("info", 0) }}</h3>
+  </div>
+</div>
+
+<div class="bg-white border border-outline-variant rounded-xl shadow-sm mb-8">
+  <div class="p-6 border-b border-outline-variant flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <span class="material-symbols-outlined text-outline">filter_alt</span>
+      <div class="flex items-center gap-2 flex-wrap">
+        <a href="/anomalies?{% if current_table != 'all' %}table={{ current_table }}{% endif %}" class="px-3 py-1.5 rounded-lg text-label-md font-bold {% if current_severity == 'all' %}bg-primary text-on-primary{% else %}bg-surface-container text-on-surface-variant hover:bg-surface-container-high{% endif %} transition-colors">All</a>
+        {% for sev in ["critical", "medium", "info"] %}
+        <a href="/anomalies?severity={{ sev }}{% if current_table != 'all' %}&table={{ current_table }}{% endif %}" class="px-3 py-1.5 rounded-lg text-label-md font-bold {% if current_severity == sev %}bg-primary text-on-primary{% else %}bg-surface-container text-on-surface-variant hover:bg-surface-container-high{% endif %} transition-colors capitalize">{{ sev }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-outline">table_rows</span>
+      <label class="sr-only" for="table-filter">Filter by table</label>
+      <select id="table-filter" class="px-3 py-1.5 bg-surface-container border border-outline-variant rounded-lg text-label-md font-bold outline-none focus:ring-2 focus:ring-primary" onchange="window.location.href='/anomalies?{% if current_severity != 'all' %}severity={{ current_severity }}&{% endif %}table='+this.value">
+        <option value="all" {% if current_table == 'all' %}selected{% endif %}>All Tables</option>
+        {% for t in available_tables %}
+        <option value="{{ t }}" {% if current_table == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left">
+      <thead class="bg-surface-bright border-b border-outline-variant">
+        <tr>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Timestamp</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Type</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Table</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Column</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Severity</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Description</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-variant/30">
+        {% for a in anomalies %}
+        <tr class="hover:bg-surface-container-low transition-colors group">
+          <td class="px-6 py-4 text-body-md font-mono-sm text-nowrap">{{ a.detected_at[:19] | replace('T', ' ') }}</td>
+          <td class="px-6 py-4">
+            <span class="text-body-md font-bold">{{ a.anomaly_type | replace('_', ' ') | title }}</span>
+          </td>
+          <td class="px-6 py-4 text-body-md">{{ a.table_name }}</td>
+          <td class="px-6 py-4 text-body-md text-on-surface-variant">{{ a.column_name or '—' }}</td>
+          <td class="px-6 py-4">
+            <span class="px-2 py-1 rounded-full text-label-md font-bold
+              {% if a.severity == 'critical' %}bg-red-100 text-red-700
+              {% elif a.severity == 'medium' %}bg-orange-100 text-orange-700
+              {% else %}bg-blue-100 text-blue-700{% endif %}">
+              {{ a.severity | title }}
+            </span>
+          </td>
+          <td class="px-6 py-4 text-body-md text-on-surface-variant max-w-xs truncate">{{ a.description }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td class="px-6 py-8 text-center text-on-surface-variant" colspan="6">
+            <span class="material-symbols-outlined text-4xl mb-2 block">check_circle</span>
+            No anomalies found. All clear!
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="px-6 py-4 border-t border-outline-variant flex items-center justify-between bg-surface-bright rounded-b-xl">
+    <p class="text-label-md text-on-surface-variant">Showing page {{ page }} of {{ total_pages }} ({{ total }} total)</p>
+    <div class="flex items-center gap-2">
+      {% if page > 1 %}
+      <a href="/anomalies?page={{ page - 1 }}{% if current_severity != 'all' %}&severity={{ current_severity }}{% endif %}{% if current_table != 'all' %}&table={{ current_table }}{% endif %}" class="px-4 py-2 bg-white border border-outline-variant rounded-lg text-body-md font-bold hover:bg-surface-container transition-colors">Previous</a>
+      {% endif %}
+      {% if page < total_pages %}
+      <a href="/anomalies?page={{ page + 1 }}{% if current_severity != 'all' %}&severity={{ current_severity }}{% endif %}{% if current_table != 'all' %}&table={{ current_table }}{% endif %}" class="px-4 py-2 bg-white border border-outline-variant rounded-lg text-body-md font-bold hover:bg-surface-container transition-colors">Next</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <h3 class="text-headline-sm font-bold mb-4">Severity Distribution</h3>
+    <div class="flex items-end gap-4 h-40">
+      {% for sev in ["critical", "medium", "info"] %}
+      {% set count = severity_counts.get(sev, 0) %}
+      {% set max_count = severity_counts.values() | max or 1 %}
+      {% set height_pct = (count / max_count * 100) | round %}
+      {% set color_map = {"critical": "bg-red-500", "medium": "bg-orange-400", "info": "bg-blue-400"} %}
+      <div class="flex-1 flex flex-col items-center gap-2">
+        <span class="text-label-md font-bold">{{ count }}</span>
+        <div class="w-full {{ color_map[sev] }} rounded-t-lg transition-all duration-500" style="height: {{ height_pct }}%"></div>
+        <span class="text-label-md capitalize text-on-surface-variant">{{ sev }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <h3 class="text-headline-sm font-bold mb-4">Anomaly Type Distribution</h3>
+    <div class="space-y-3">
+      {% set total_count = type_counts.values() | sum or 1 %}
+      {% for type_, count in type_counts.items() %}
+      <div class="flex items-center gap-3">
+        <span class="w-24 text-body-md font-bold truncate">{{ type_ | replace('_', ' ') | title }}</span>
+        <div class="flex-1 h-4 bg-surface-container rounded-full overflow-hidden">
+          <div class="h-full bg-primary rounded-full transition-all duration-500" style="width: {{ (count / total_count * 100) | round }}%"></div>
+        </div>
+        <span class="text-label-md text-on-surface-variant w-12 text-right">{{ count }}</span>
+      </div>
+      {% else %}
+      <p class="text-on-surface-variant text-center py-4">No anomaly data</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

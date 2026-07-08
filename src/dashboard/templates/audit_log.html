@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}DataGuard | Audit Log{% endblock %}
+{% block page_title %}Audit Log{% endblock %}
+
+{% block content %}
+<div class="bg-white border border-outline-variant rounded-xl shadow-sm mb-8">
+  <div class="p-6 border-b border-outline-variant flex justify-between items-center">
+    <div>
+      <h3 class="text-headline-sm font-bold">Profile Run History</h3>
+      <p class="text-body-md text-on-surface-variant">Complete history of all profiling runs across monitored tables</p>
+    </div>
+    <span class="text-label-md text-on-surface-variant">{{ total }} total entries</span>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left">
+      <thead class="bg-surface-bright border-b border-outline-variant">
+        <tr>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Run ID</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Timestamp</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Database</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Table</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Dimension</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Metric</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Value</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Score</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Issues</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-variant/30">
+        {% for entry in entries %}
+        <tr class="hover:bg-surface-container-low transition-colors">
+          <td class="px-6 py-4 text-mono-sm text-outline">{{ entry.run_id[:12] }}...</td>
+          <td class="px-6 py-4 text-body-md font-mono-sm text-nowrap">{{ entry.run_at[:19] | replace('T', ' ') }}</td>
+          <td class="px-6 py-4">
+            <span class="px-2 py-1 bg-surface-container rounded text-label-md font-bold">{{ entry.db_type }}</span>
+          </td>
+          <td class="px-6 py-4 text-body-md font-bold">{{ entry.table_name }}</td>
+          <td class="px-6 py-4 text-body-md">{{ entry.dimension | title }}</td>
+          <td class="px-6 py-4 text-body-md text-on-surface-variant">{{ entry.metric_name }}</td>
+          <td class="px-6 py-4 font-mono-sm text-body-md">{{ "%.2f"|format(entry.metric_value) }}</td>
+          <td class="px-6 py-4">
+            <span class="font-bold {% if entry.score >= 90 %}text-green-600{% elif entry.score >= 70 %}text-yellow-600{% else %}text-red-600{% endif %}">
+              {{ "%.1f"|format(entry.score) }}%
+            </span>
+          </td>
+          <td class="px-6 py-4">
+            {% if entry.issues and entry.issues > 0 %}
+            <span class="px-2 py-1 bg-red-100 text-red-700 rounded-full text-label-md font-bold">{{ entry.issues }}</span>
+            {% else %}
+            <span class="text-label-md text-green-600 font-bold">OK</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td class="px-6 py-8 text-center text-on-surface-variant" colspan="9">No profile runs recorded yet</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="px-6 py-4 border-t border-outline-variant flex items-center justify-between bg-surface-bright rounded-b-xl">
+    <p class="text-label-md text-on-surface-variant">Showing page {{ page }} of {{ total_pages }} ({{ total }} total)</p>
+    <div class="flex items-center gap-2">
+      {% if page > 1 %}
+      <a href="/audit-log?page={{ page - 1 }}" class="px-4 py-2 bg-white border border-outline-variant rounded-lg text-body-md font-bold hover:bg-surface-container transition-colors">Previous</a>
+      {% endif %}
+      {% if page < total_pages %}
+      <a href="/audit-log?page={{ page + 1 }}" class="px-4 py-2 bg-white border border-outline-variant rounded-lg text-body-md font-bold hover:bg-surface-container transition-colors">Next</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

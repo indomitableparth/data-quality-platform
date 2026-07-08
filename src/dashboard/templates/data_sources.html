@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}DataGuard | Data Sources{% endblock %}
+{% block page_title %}Data Sources{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Total Tables</p>
+    <h3 class="text-display-lg font-display-lg mt-2">{{ total_tables }}</h3>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Active Connections</p>
+    <h3 class="text-display-lg font-display-lg mt-2">{{ active_connections }}</h3>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Data Sources</p>
+    <h3 class="text-display-lg font-display-lg mt-2">{{ sources | length }}</h3>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  {% for source in sources %}
+  <div class="bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group">
+    <div class="p-6 border-b border-outline-variant">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: {{ source.icon_color }}15;">
+          <span class="material-symbols-outlined text-[28px]" style="color: {{ source.icon_color }};">storage</span>
+        </div>
+        <div>
+          <h3 class="text-headline-sm font-bold">{{ source.name }}</h3>
+          <p class="text-label-md text-on-surface-variant">{{ source.type }} {{ source.version }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="p-6 space-y-4">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <p class="text-label-md text-on-surface-variant uppercase">Location</p>
+          <p class="text-body-md font-bold">{{ source.location }}</p>
+        </div>
+        <div>
+          <p class="text-label-md text-on-surface-variant uppercase">Tables</p>
+          <div class="mt-1 flex flex-wrap gap-1">
+            {% for t in source.tables_list %}
+            <span class="px-2 py-0.5 bg-surface-container-low rounded text-mono-sm text-on-surface-variant">{{ t }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div>
+          <p class="text-label-md text-on-surface-variant uppercase">Last Sync</p>
+          <p class="text-body-md font-bold">{{ source.last_sync }}</p>
+        </div>
+        <div>
+          <p class="text-label-md text-on-surface-variant uppercase">Status</p>
+          {% if source.status == "Operational" %}
+          <span class="text-label-md text-green-600 font-bold flex items-center gap-1">
+            <span class="w-2 h-2 bg-green-500 rounded-full"></span> {{ source.status }}
+          </span>
+          {% elif "Syncing" in source.status %}
+          <span class="text-label-md text-blue-600 font-bold flex items-center gap-1">
+            <span class="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span> {{ source.status }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="pt-2">
+        <a href="/quality-rules" class="block w-full py-2 text-center bg-white border border-outline-variant rounded-lg text-body-md font-bold hover:bg-surface-container transition-colors">View Rules</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

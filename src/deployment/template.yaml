@@ -1,0 +1,83 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Data Quality & Anomaly Detection Platform - Lambda Deployment
+
+Globals:
+  Function:
+    Timeout: 300
+    MemorySize: 512
+    Runtime: python3.12
+    Environment:
+      Variables:
+        TARGET_DB_URL: !Ref TargetDbUrl
+        METADATA_DB_URL: !Ref MetadataDbUrl
+        S3_BUCKET: !Ref ResultsBucket
+        GEMINI_API_KEY: !Ref GeminiApiKey
+        LOG_LEVEL: INFO
+
+Parameters:
+  TargetDbUrl:
+    Type: String
+    Description: Target database connection URL
+    Default: postgresql://test:test@localhost:5432/test
+  MetadataDbUrl:
+    Type: String
+    Description: Metadata database connection URL
+    Default: postgresql://test:test@localhost:5432/test
+  GeminiApiKey:
+    Type: String
+    Description: Google Gemini API key
+    Default: ''
+    NoEcho: true
+  ScheduleExpression:
+    Type: String
+    Description: Cron expression for scheduled profiling runs
+    Default: 'rate(6 hours)'
+  ResultsBucket:
+    Type: String
+    Description: S3 bucket name for storing results
+    Default: dq-results
+
+Resources:
+  DataQualityFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: data-quality-profiler
+      Handler: src.deployment.handler.handler
+      CodeUri: ../../
+      Description: Runs data quality profiling and anomaly detection
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref ResultsBucketResource
+        - VPCAccessPolicy: {}
+      Events:
+        ScheduledRun:
+          Type: Schedule
+          Properties:
+            Schedule: !Ref ScheduleExpression
+            Description: Scheduled data quality profiling run
+            Enabled: true
+            Input: !Sub |
+              {
+                "db_url": "${TargetDbUrl}",
+                "metadata_db_url": "${MetadataDbUrl}",
+                "bucket": "${ResultsBucket}"
+              }
+
+  ResultsBucketResource:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref ResultsBucket
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldResults
+            Status: Enabled
+            ExpirationInDays: 90
+
+Outputs:
+  DataQualityFunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt DataQualityFunction.Arn
+  ResultsBucketName:
+    Description: S3 bucket for profiling results
+    Value: !Ref ResultsBucketResource

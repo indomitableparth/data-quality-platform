@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}DataGuard | Quality Rules{% endblock %}
+{% block page_title %}Quality Rules{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Total Rules</p>
+    <h3 class="text-display-lg font-display-lg mt-2">{{ total_rules }}</h3>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Average Pass Rate</p>
+    <h3 class="text-display-lg font-display-lg mt-2 {% if avg_pass_rate < 80 %}text-error{% endif %}">{{ avg_pass_rate }}%</h3>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Critical Failures</p>
+    <h3 class="text-display-lg font-display-lg mt-2 text-error">{{ critical_failures }}</h3>
+  </div>
+</div>
+
+<div class="bg-white border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+  <div class="p-6 border-b border-outline-variant flex justify-between items-center">
+    <h3 class="text-headline-sm font-bold">Data Quality Rules</h3>
+    <span class="text-label-md text-on-surface-variant">{{ total_rules }} rules active</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left">
+      <thead class="bg-surface-bright border-b border-outline-variant">
+        <tr>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Rule Name</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Type</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">SQL Template</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Default Severity</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Pass Rate</th>
+          <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-variant/30">
+        {% for rule in rules %}
+        <tr class="hover:bg-surface-container-low transition-colors">
+          <td class="px-6 py-5">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-primary/60">rule</span>
+              <span class="text-body-md font-bold">{{ rule.name }}</span>
+            </div>
+          </td>
+          <td class="px-6 py-5">
+            <span class="px-2 py-1 bg-surface-container rounded text-label-md font-bold">{{ rule.type }}</span>
+          </td>
+          <td class="px-6 py-5">
+            <code class="bg-surface-container-low px-2 py-1 rounded text-mono-sm text-on-surface-variant">{{ rule.sql_template }}</code>
+          </td>
+          <td class="px-6 py-5">
+            <span class="px-2 py-1 rounded-full text-label-md font-bold
+              {% if rule.severity == 'critical' %}bg-red-100 text-red-700
+              {% elif rule.severity == 'medium' %}bg-orange-100 text-orange-700
+              {% else %}bg-blue-100 text-blue-700{% endif %}">
+              {{ rule.severity | title }}
+            </span>
+          </td>
+          <td class="px-6 py-5">
+            <div class="flex items-center gap-2">
+              <span class="text-body-md font-bold">{{ rule.pass_rate }}%</span>
+              <div class="w-20 h-2 bg-surface-container rounded-full overflow-hidden">
+                <div class="h-full rounded-full {% if rule.pass_rate >= 90 %}bg-green-500{% elif rule.pass_rate >= 70 %}bg-yellow-500{% else %}bg-red-500{% endif %}" style="width: {{ rule.pass_rate }}%"></div>
+              </div>
+            </div>
+          </td>
+          <td class="px-6 py-5">
+            <span class="px-2 py-1 rounded-full text-label-md font-bold
+              {% if rule.status == 'healthy' %}bg-green-100 text-green-700
+              {% elif rule.status == 'warning' %}bg-yellow-100 text-yellow-700
+              {% else %}bg-red-100 text-red-700{% endif %}">
+              {{ rule.status | title }}
+            </span>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td class="px-6 py-8 text-center text-on-surface-variant" colspan="6">No rules configured</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

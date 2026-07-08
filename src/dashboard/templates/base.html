@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>{% block title %}DataGuard | Data Quality{% endblock %}</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Geist:wght@400;500&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="/static/style.css" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "on-error": "#ffffff","on-tertiary": "#ffffff","surface-container-low": "#f2f4f6","background": "#f8f9fb","surface-variant": "#e1e2e4","secondary": "#565e74","on-tertiary-fixed": "#161b27","inverse-surface": "#2e3132","on-error-container": "#93000a","surface-container-high": "#e7e8ea","primary": "#3525cd","outline": "#777587","inverse-on-surface": "#f0f1f3","secondary-fixed-dim": "#bec6e0","primary-fixed-dim": "#c3c0ff","surface-container": "#edeef0","surface-bright": "#f8f9fb","secondary-fixed": "#dae2fd","on-secondary-fixed-variant": "#3f465c","on-secondary": "#ffffff","surface-container-lowest": "#ffffff","on-tertiary-container": "#d7dbec","primary-container": "#4f46e5","tertiary-fixed-dim": "#c2c6d6","tertiary-fixed": "#dee2f3","on-surface": "#191c1e","on-primary-fixed": "#0f0069","tertiary": "#434856","primary-fixed": "#e2dfff","on-tertiary-fixed-variant": "#424754","on-surface-variant": "#464555","error": "#ba1a1a","secondary-container": "#dae2fd","inverse-primary": "#c3c0ff","surface-tint": "#4d44e3","surface-container-highest": "#e1e2e4","outline-variant": "#c7c4d8","on-secondary-container": "#5c647a","on-primary-fixed-variant": "#3323cc","tertiary-container": "#5b606e","on-secondary-fixed": "#131b2e","error-container": "#ffdad6","on-primary-container": "#dad7ff","on-primary": "#ffffff","surface-dim": "#d9dadc","surface": "#f8f9fb","on-background": "#191c1e"
+      },
+      borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+      fontFamily: { "label-md": ["Inter"], "mono-sm": ["Geist"], "display-lg": ["Inter"], "headline-sm": ["Inter"], "headline-md": ["Inter"], "body-md": ["Inter"], "body-lg": ["Inter"] },
+      fontSize: {
+        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+        "mono-sm": ["12px", {"lineHeight": "18px", "fontWeight": "400"}],
+        "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+        "headline-sm": ["20px", {"lineHeight": "28px", "fontWeight": "500"}],
+        "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+      }
+    }
+  }
+}
+</script>
+<style>
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; display: inline-block; line-height: 1; vertical-align: middle; }
+  .custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #e1e2e4; border-radius: 10px; }
+  .circular-progress { background: radial-gradient(closest-side, white 79%, transparent 80% 100%), conic-gradient(#4F46E5 82%, #e2dfff 0); }
+  .glass-card { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(8px); border: 1px solid #E2E8F0; }
+</style>
+{% block head_extra %}{% endblock %}
+</head>
+<body class="bg-background text-on-surface font-body-md">
+<aside class="fixed left-0 top-0 h-full w-64 bg-inverse-surface flex flex-col p-4 border-r border-outline-variant z-50">
+  <div class="flex items-center gap-3 mb-8 px-2">
+    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+      <span class="material-symbols-outlined text-on-primary text-[20px]">security</span>
+    </div>
+    <div>
+      <h1 class="text-headline-sm font-headline-sm font-bold text-on-primary">DataGuard</h1>
+      <p class="text-label-md text-on-primary-container opacity-70">Data Governance</p>
+    </div>
+  </div>
+  <nav class="flex-1 space-y-1">
+    {% macro nav_item(href, icon, label, page_id) %}
+    <a href="{{ href }}" class="flex items-center gap-3 px-3 py-2 {% if active_page == page_id %}text-primary-fixed bg-primary-container rounded-lg font-bold{% else %}text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors{% endif %} rounded-lg group">
+      <span class="material-symbols-outlined">{{ icon }}</span>
+      <span class="font-body-md">{{ label }}</span>
+    </a>
+    {% endmacro %}
+    {{ nav_item("/", "dashboard", "Overview", "overview") }}
+    {{ nav_item("/data-sources", "database", "Data Sources", "data_sources") }}
+    {{ nav_item("/anomalies", "warning", "Anomalies", "anomalies") }}
+    {{ nav_item("/quality-rules", "rule", "Quality Rules", "quality_rules") }}
+    {{ nav_item("/audit-log", "history", "Audit Log", "audit_log") }}
+    {{ nav_item("/settings", "settings", "Settings", "settings") }}
+  </nav>
+  <div class="mt-auto border-t border-outline-variant/30 pt-4">
+    <a href="#" class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-error transition-colors rounded-lg">
+      <span class="material-symbols-outlined">logout</span>
+      <span class="font-body-md">Logout</span>
+    </a>
+  </div>
+</aside>
+
+<main class="ml-64 flex flex-col min-h-screen">
+  <header class="flex justify-between items-center w-full px-6 py-4 border-b border-outline-variant bg-surface/80 backdrop-blur-md sticky top-0 z-40">
+    <div class="flex items-center gap-8">
+      <h2 class="text-headline-md font-headline-md font-extrabold text-primary">{% block page_title %}Overview{% endblock %}</h2>
+    </div>
+    <div class="flex items-center gap-4">
+      <div class="relative">
+        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+        <input class="pl-10 pr-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all w-64 outline-none" placeholder="Search..." type="text"/>
+      </div>
+      <button class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant hover:text-primary transition-all">
+        <span class="material-symbols-outlined">notifications</span>
+      </button>
+      <button class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant hover:text-primary transition-all">
+        <span class="material-symbols-outlined">help_outline</span>
+      </button>
+    </div>
+  </header>
+  <div class="flex-1 overflow-y-auto custom-scrollbar p-6">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

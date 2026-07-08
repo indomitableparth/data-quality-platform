@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}DataGuard | Data Quality Overview{% endblock %}
+{% block page_title %}Data Quality Overview{% endblock %}
+
+{% block head_extra %}
+<style>
+  .circular-progress { background: radial-gradient(closest-side, white 79%, transparent 80% 100%), conic-gradient(#4F46E5 {{ stats.overall_quality_score }}%, #e2dfff 0); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <div class="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-full text-label-md font-bold inline-flex">
+    <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+    {% if stats.tables_monitored > 0 %}Live{% else %}Demo Mode{% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+  <div class="bg-white border border-outline-variant rounded-xl p-6 flex items-center justify-between shadow-sm">
+    <div>
+      <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Overall Quality Score</p>
+      <div class="flex items-baseline gap-2 mt-2">
+        <h3 class="text-display-lg font-display-lg">{{ "%.1f"|format(stats.overall_quality_score) }}%</h3>
+      </div>
+    </div>
+    <div class="w-16 h-16 rounded-full circular-progress flex items-center justify-center">
+      <span class="material-symbols-outlined text-primary text-[24px]">verified</span>
+    </div>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Tables Monitored</p>
+    <div class="flex items-baseline gap-2 mt-2">
+      <h3 class="text-display-lg font-display-lg">{{ stats.tables_monitored }}</h3>
+    </div>
+    <div class="mt-4 h-1 w-full bg-surface-container-low rounded-full overflow-hidden">
+      <div class="h-full bg-secondary w-3/4"></div>
+    </div>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <div class="flex justify-between items-start">
+      <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Active Anomalies</p>
+      <span class="material-symbols-outlined text-error" style="font-variation-settings: 'FILL' 1;">warning</span>
+    </div>
+    <div class="flex items-baseline gap-2 mt-2">
+      <h3 class="text-display-lg font-display-lg text-error">{{ stats.active_anomalies }}</h3>
+    </div>
+    <p class="text-label-md text-on-surface-variant mt-2 italic">Requires attention</p>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
+    <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-semibold">Rules Triggered Today</p>
+    <div class="flex items-baseline gap-2 mt-2">
+      <h3 class="text-display-lg font-display-lg">{{ stats.rules_triggered_today }}</h3>
+    </div>
+    <div class="mt-4 flex gap-1">
+      {% for i in range(4) %}
+      <div class="h-1 flex-1 {% if i < (stats.rules_triggered_today|default(1) / 2)|round|int %}bg-primary{% else %}bg-primary/20{% endif %} rounded-full"></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-10 gap-6 mb-8">
+  <div class="lg:col-span-6 bg-white border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+    <div class="p-6 border-b border-outline-variant flex justify-between items-center">
+      <h3 class="text-headline-sm font-bold">Table Health Monitoring</h3>
+      <a href="/data-sources" class="text-primary text-label-md font-bold hover:underline">View All Tables</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left">
+        <thead class="bg-surface-bright border-b border-outline-variant">
+          <tr>
+            <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Table Name</th>
+            <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container">Metrics</th>
+            <th class="px-6 py-4 text-label-md font-bold uppercase text-on-secondary-container text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant/30">
+          {% for table in table_health %}
+          <tr class="hover:bg-surface-container-low transition-colors group">
+            <td class="px-6 py-5">
+              <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-primary/60">table_chart</span>
+                <div>
+                  <p class="font-bold text-body-md">{{ table.table_name }}</p>
+                  <p class="text-label-md text-on-surface-variant">Score: {{ "%.1f"|format(table.overall) }}%</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-6 py-5">
+              <div class="grid grid-cols-2 gap-x-4 gap-y-2">
+                {% set dims = [("CMP", table.completeness), ("UNI", table.uniqueness), ("CON", table.consistency), ("TIM", table.timeliness)] %}
+                {% for label, score in dims %}
+                <div class="w-24">
+                  <div class="flex justify-between mb-1">
+                    <span class="text-[10px] uppercase font-bold text-outline">{{ label }}</span>
+                    <span class="text-[10px] font-bold">{{ "%.0f"|format(score) }}%</span>
+                  </div>
+                  <div class="h-1.5 w-full bg-surface-container rounded-full">
+                    <div class="h-full rounded-full {% if score >= 90 %}bg-green-500{% elif score >= 70 %}bg-yellow-500{% else %}bg-red-500{% endif %}" style="width: {{ score }}%"></div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </td>
+            <td class="px-6 py-5 text-right">
+              <span class="px-2 py-1 rounded-full text-label-md font-bold
+                {% if table.status == 'healthy' %}bg-green-100 text-green-700
+                {% elif table.status == 'warning' %}bg-yellow-100 text-yellow-700
+                {% else %}bg-red-100 text-red-700{% endif %}">
+                {{ table.status_label }}
+              </span>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td class="px-6 py-8 text-center text-on-surface-variant" colspan="3">
+              No table data available. Run profiling first: <code class="bg-surface-container px-2 py-0.5 rounded text-mono-sm">python -m src run --db postgresql://test:test@localhost:5432/test</code>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="lg:col-span-4 bg-white border border-outline-variant rounded-xl shadow-sm flex flex-col">
+    <div class="p-6 border-b border-outline-variant">
+      <h3 class="text-headline-sm font-bold">Anomaly Feed</h3>
+    </div>
+    <div class="flex-1 overflow-y-auto max-h-[500px]">
+      <div class="divide-y divide-outline-variant/30">
+        {% for anomaly in anomaly_feed %}
+        <div class="p-4 flex gap-4 hover:bg-surface-container-low transition-colors">
+          <div class="w-1 rounded-full {% if anomaly.severity == 'critical' %}bg-red-500{% elif anomaly.severity == 'medium' %}bg-orange-500{% else %}bg-blue-400{% endif %}"></div>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between items-start mb-1">
+              <h4 class="text-body-md font-bold truncate">{{ anomaly.anomaly_type | replace('_', ' ') | title }}</h4>
+              <span class="text-[10px] font-mono-sm text-outline shrink-0 ml-2">{{ anomaly.detected_at[:19] | replace('T', ' ') }}</span>
+            </div>
+            <p class="text-label-md text-on-surface-variant line-clamp-2">{{ anomaly.description[:120] }}{% if anomaly.description|length > 120 %}...{% endif %}</p>
+            {% if anomaly.rca_root_cause %}
+            <div class="mt-3 p-3 bg-surface-container-low rounded-lg border-l-4 border-primary">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="material-symbols-outlined text-[16px] text-primary">psychology</span>
+                <span class="text-[10px] font-bold uppercase text-primary tracking-widest">Root Cause</span>
+              </div>
+              <p class="text-label-md text-on-secondary-fixed-variant italic">{{ anomaly.rca_root_cause[:150] }}{% if anomaly.rca_root_cause|length > 150 %}...{% endif %}</p>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% else %}
+        <div class="p-8 text-center text-on-surface-variant">
+          <span class="material-symbols-outlined text-4xl mb-2">check_circle</span>
+          <p>No anomalies detected. All clear!</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="p-4 border-t border-outline-variant bg-surface-bright rounded-b-xl">
+      <a href="/anomalies" class="block w-full py-2 bg-white border border-outline-variant rounded-lg text-body-md font-bold hover:bg-surface-container transition-colors text-center shadow-sm">View All Anomalies</a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

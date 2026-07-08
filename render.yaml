@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: dataguard-dashboard
+    env: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: METADATA_DB_URL
+        fromDatabase:
+          name: dataguard-db
+          property: connectionString
+      - key: TARGET_DB_URL
+        fromDatabase:
+          name: dataguard-db
+          property: connectionString
+      - key: PYTHONUNBUFFERED
+        value: "1"
+
+databases:
+  - name: dataguard-db
+    plan: free
+    databaseName: dataguard
+    user: dataguard
